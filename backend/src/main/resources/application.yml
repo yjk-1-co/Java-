@@ -16,7 +16,7 @@ spring:
     # 请按本机 MySQL 实际情况修改用户名/密码
     url: jdbc:mysql://localhost:3306/hotel_room_management?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true
     username: root
-    password: "123456"  # 本机 MySQL root 密码；如不同请修改
+    password: ""  # 本机 MySQL root 密码；如不同请修改
   jackson:
     date-format: yyyy-MM-dd HH:mm:ss
     time-zone: Asia/Shanghai
