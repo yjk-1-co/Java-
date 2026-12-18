@@ -60,6 +60,8 @@ export interface BillVO {
   bedNo: number
   days: number
   dailyPrice: number
+  holidayPrice: number | null
+  holidayNights: number
   totalAmount: number
   payStatus: PayStatus
   payTime: string | null
@@ -68,8 +70,17 @@ export interface BillVO {
   checkOutDate: string
 }
 
-/** 账单查询参数 */
-export interface BillQuery {
+/** 退房结算预览（按夜拆分平日价/节假日价） */
+export interface CheckOutPreview {
+  days: number
+  holidayNights: number
+  normalNights: number
+  normalPrice: number
+  holidayPrice: number
+  totalAmount: number
+}
+
+/** 账单查询参数 */export interface BillQuery {
   pageNum: number
   pageSize: number
   billNo?: string

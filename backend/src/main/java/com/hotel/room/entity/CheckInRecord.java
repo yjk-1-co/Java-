@@ -45,18 +45,24 @@ public class CheckInRecord {
     /** 入住时房价快照（元/天） */
     private BigDecimal dailyPriceSnapshot;
 
+    /** 入住时节假日价快照（元/天），为空表示入住时该房型未设置节假日价 */
+    private BigDecimal holidayPriceSnapshot;
+
+    /** 节假日夜间数（退房时按实际入住区间计算） */
+    private Integer holidayNights;
+
     /** 居住天数（退房时计算） */
     private Integer days;
 
     /** 总金额（退房时计算） */
     private BigDecimal totalAmount;
 
-    /** 在住时指向床位 ID，退房后置 NULL（IGNORED 允许把 null 写库，配合唯一索引防止重复入住） */
-    @TableField(updateStrategy = FieldStrategy.IGNORED)
+    /** 在住时指向床位 ID，退房后置 NULL（ALWAYS 允许把 null 写库，配合唯一索引防止重复入住） */
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
     private Long activeBedId;
 
-    /** 在住时指向旅客 ID，退房后置 NULL（IGNORED 允许把 null 写库，配合唯一索引防止重复入住） */
-    @TableField(updateStrategy = FieldStrategy.IGNORED)
+    /** 在住时指向旅客 ID，退房后置 NULL（ALWAYS 允许把 null 写库，配合唯一索引防止重复入住） */
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
     private Long activeGuestId;
 
     private LocalDateTime createTime;

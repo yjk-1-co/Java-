@@ -35,6 +35,7 @@ CREATE TABLE room_type (
   type_name   VARCHAR(50)   NOT NULL COMMENT '类型名称，如：朝南两人间',
   bed_count   INT           NOT NULL COMMENT '床位数',
   daily_price DECIMAL(10,2) NOT NULL COMMENT '每日住宿费(元)',
+  holiday_price DECIMAL(10,2) DEFAULT NULL COMMENT '节假日适用价(元/天)，NULL 表示不区分',
   status      TINYINT       NOT NULL DEFAULT 1 COMMENT '状态：1-启用 0-停用',
   create_time DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   update_time DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
@@ -115,6 +116,8 @@ CREATE TABLE check_in_record (
   check_out_date     DATE          DEFAULT NULL COMMENT '退房日期',
   status             VARCHAR(20)   NOT NULL DEFAULT 'CHECKED_IN' COMMENT '状态：CHECKED_IN-在住 / CHECKED_OUT-已退房',
   daily_price_snapshot DECIMAL(10,2) NOT NULL COMMENT '入住时房价快照(元/天)',
+  holiday_price_snapshot DECIMAL(10,2) DEFAULT NULL COMMENT '入住时节假日价快照(元/天)',
+  holiday_nights     INT           NOT NULL DEFAULT 0 COMMENT '节假日夜间数(退房时计算)',
   days               INT           DEFAULT NULL COMMENT '居住天数(退房时计算)',
   total_amount       DECIMAL(10,2) DEFAULT NULL COMMENT '总金额(退房时计算)',
   active_bed_id      BIGINT        DEFAULT NULL COMMENT '在住时指向当前床位ID，退房后置NULL',
@@ -146,7 +149,9 @@ CREATE TABLE bill (
   room_no             VARCHAR(20)   NOT NULL COMMENT '房间号快照',
   bed_no              INT           NOT NULL COMMENT '床号快照',
   days                INT           NOT NULL COMMENT '居住天数',
-  daily_price         DECIMAL(10,2) NOT NULL COMMENT '每日单价快照(元/天)',
+  daily_price         DECIMAL(10,2) NOT NULL COMMENT '平日单价快照(元/天)',
+  holiday_price       DECIMAL(10,2) DEFAULT NULL COMMENT '节假日单价快照(元/天)',
+  holiday_nights      INT           NOT NULL DEFAULT 0 COMMENT '节假日夜间数',
   total_amount        DECIMAL(10,2) NOT NULL COMMENT '总金额(元)',
   pay_status          VARCHAR(20)   NOT NULL DEFAULT 'UNPAID' COMMENT '支付状态：UNPAID-未支付 / PAID-已支付',
   pay_time            DATETIME      DEFAULT NULL COMMENT '支付时间',
@@ -193,3 +198,20 @@ CREATE TABLE payment_record (
   KEY idx_bill_id (bill_id),
   CONSTRAINT fk_payment_bill FOREIGN KEY (bill_id) REFERENCES bill (id)
 ) ENGINE = InnoDB COMMENT = '支付记录表';
+
+-- ------------------------------------------------------------
+-- 10. 节假日日历表（动态定价：按日期自动匹配节假日价）
+-- ------------------------------------------------------------
+DROP TABLE IF EXISTS holiday_calendar;
+CREATE TABLE holiday_calendar (
+  id           BIGINT      NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  holiday_date DATE        NOT NULL COMMENT '节假日日期',
+  name         VARCHAR(30) NOT NULL DEFAULT '节假日' COMMENT '节假日名称，如：元旦',
+  status       TINYINT     NOT NULL DEFAULT 1 COMMENT '状态：1-生效 0-停用',
+  create_time  DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  update_time  DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_holiday_date (holiday_date),
+  KEY idx_status (status)
+) ENGINE = InnoDB COMMENT = '节假日日历表';
+

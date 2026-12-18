@@ -9,10 +9,15 @@
         <el-descriptions-item label="旅客">{{ bill.guestName }}</el-descriptions-item>
         <el-descriptions-item label="身份证号">{{ bill.idCard }}</el-descriptions-item>
         <el-descriptions-item label="房间/床位">{{ bill.roomNo }} - {{ bill.bedNo }} 号床</el-descriptions-item>
-        <el-descriptions-item label="房型单价">{{ formatMoney(bill.dailyPrice) }} / 天</el-descriptions-item>
+        <el-descriptions-item label="平日单价">{{ formatMoney(bill.dailyPrice) }} / 天</el-descriptions-item>
+        <el-descriptions-item label="节假日单价">
+          {{ bill.holidayPrice ? formatMoney(bill.holidayPrice) + ' / 天' : '同平日价' }}
+        </el-descriptions-item>
         <el-descriptions-item label="入住日期">{{ bill.checkInDate }}</el-descriptions-item>
         <el-descriptions-item label="退房日期">{{ bill.checkOutDate }}</el-descriptions-item>
-        <el-descriptions-item label="居住天数">{{ bill.days }} 天</el-descriptions-item>
+        <el-descriptions-item label="居住天数">
+          {{ bill.days }} 天<template v-if="bill.holidayNights">（含节假日 {{ bill.holidayNights }} 晚）</template>
+        </el-descriptions-item>
         <el-descriptions-item label="总金额">
           <span class="money">{{ formatMoney(bill.totalAmount) }}</span>
         </el-descriptions-item>

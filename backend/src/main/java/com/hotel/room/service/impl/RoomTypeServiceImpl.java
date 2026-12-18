@@ -79,5 +79,9 @@ public class RoomTypeServiceImpl implements RoomTypeService {
         roomType.setTypeName(dto.getTypeName());
         roomType.setBedCount(dto.getBedCount());
         roomType.setDailyPrice(dto.getDailyPrice());
+        roomType.setHolidayPrice(dto.getHolidayPrice());
+        if (dto.getStatus() != null) {
+            roomType.setStatus(dto.getStatus());
+        }
     }
 }

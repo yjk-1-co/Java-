@@ -21,6 +21,8 @@ public class AvailableBedVO {
     private Orientation orientation;
     private String typeName;
     private BigDecimal dailyPrice;
+    /** 节假日适用价，为空表示不区分 */
+    private BigDecimal holidayPrice;
     /** 房间当前性别限制（空房为 NULL） */
     private Gender currentGender;
     private BedStatus bedStatus;

@@ -37,8 +37,14 @@ public class Bill {
     /** 居住天数 */
     private Integer days;
 
-    /** 每日单价快照 */
+    /** 平日单价快照 */
     private BigDecimal dailyPrice;
+
+    /** 节假日单价快照 */
+    private BigDecimal holidayPrice;
+
+    /** 节假日夜间数 */
+    private Integer holidayNights;
 
     /** 总金额 */
     private BigDecimal totalAmount;

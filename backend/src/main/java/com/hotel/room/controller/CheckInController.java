@@ -11,10 +11,12 @@ import com.hotel.room.service.CheckInService;
 import com.hotel.room.vo.AvailableBedVO;
 import com.hotel.room.vo.BillVO;
 import com.hotel.room.vo.CheckInVO;
+import com.hotel.room.vo.CheckOutPreviewVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -23,6 +25,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -61,5 +64,13 @@ public class CheckInController {
     @PostMapping("/{id}/check-out")
     public Result<BillVO> checkOut(@PathVariable Long id, @RequestBody(required = false) CheckOutDTO dto) {
         return Result.ok(checkInService.checkOut(id, dto == null ? new CheckOutDTO() : dto));
+    }
+
+    @Operation(summary = "退房结算预览（按夜拆分平日价/节假日价，确认前调用）")
+    @GetMapping("/{id}/checkout-preview")
+    public Result<CheckOutPreviewVO> previewCheckOut(@PathVariable Long id,
+                                                     @RequestParam(required = false)
+                                                     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkOutDate) {
+        return Result.ok(checkInService.previewCheckOut(id, checkOutDate));
     }
 }

@@ -38,8 +38,8 @@ public class Room {
     /** 状态：AVAILABLE / OCCUPIED / MAINTENANCE */
     private RoomStatus status;
 
-    /** 当前房间旅客性别：MALE / FEMALE / NULL（空房无限制，IGNORED 允许退房时把 null 写库以清除性别限制） */
-    @TableField(updateStrategy = FieldStrategy.IGNORED)
+    /** 当前房间旅客性别：MALE / FEMALE / NULL（空房无限制，ALWAYS 允许退房时把 null 写库以清除性别限制） */
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
     private Gender currentGender;
 
     /** 乐观锁版本号 */

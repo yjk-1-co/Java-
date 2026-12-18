@@ -7,6 +7,7 @@ export interface RoomType {
   typeName: string
   bedCount: number
   dailyPrice: number
+  holidayPrice: number | null
   status: number
   createTime?: string
 }
@@ -26,6 +27,7 @@ export interface RoomTypeDTO {
   typeName: string
   bedCount: number
   dailyPrice: number
+  holidayPrice?: number | null
   status: number
 }
 
@@ -94,6 +96,7 @@ export interface AvailableBed {
   orientation: Orientation
   typeName: string
   dailyPrice: number
+  holidayPrice: number | null
   currentGender: Gender | null
   bedStatus: BedStatus
 }

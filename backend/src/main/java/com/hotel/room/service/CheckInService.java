@@ -9,7 +9,9 @@ import com.hotel.room.enums.Orientation;
 import com.hotel.room.vo.AvailableBedVO;
 import com.hotel.room.vo.BillVO;
 import com.hotel.room.vo.CheckInVO;
+import com.hotel.room.vo.CheckOutPreviewVO;
 
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -28,4 +30,7 @@ public interface CheckInService {
 
     /** 办理退房：计算天数与金额、释放床位、生成账单 */
     BillVO checkOut(Long recordId, CheckOutDTO dto);
+
+    /** 退房结算预览：按夜拆分平日/节假日，页面确认前调用 */
+    CheckOutPreviewVO previewCheckOut(Long recordId, LocalDate checkOutDate);
 }

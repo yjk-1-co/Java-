@@ -33,6 +33,10 @@ public class RoomTypeDTO {
     @DecimalMin(value = "0.01", message = "每日住宿费必须大于 0")
     private BigDecimal dailyPrice;
 
+    /** 节假日适用价（元/天），为空表示节假日不区分 */
+    @DecimalMin(value = "0.01", message = "节假日价必须大于 0")
+    private BigDecimal holidayPrice;
+
     /** 状态：1-启用 0-停用 */
     private Integer status;
 }

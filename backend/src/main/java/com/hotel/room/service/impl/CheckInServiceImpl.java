@@ -25,10 +25,12 @@ import com.hotel.room.mapper.GuestMapper;
 import com.hotel.room.mapper.RoomMapper;
 import com.hotel.room.mapper.RoomTypeMapper;
 import com.hotel.room.service.CheckInService;
+import com.hotel.room.service.HolidayCalendarService;
 import com.hotel.room.util.BizValidator;
 import com.hotel.room.vo.AvailableBedVO;
 import com.hotel.room.vo.BillVO;
 import com.hotel.room.vo.CheckInVO;
+import com.hotel.room.vo.CheckOutPreviewVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -61,6 +63,7 @@ public class CheckInServiceImpl implements CheckInService {
     private final RoomTypeMapper roomTypeMapper;
     private final CheckInRecordMapper checkInRecordMapper;
     private final BillMapper billMapper;
+    private final HolidayCalendarService holidayCalendarService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -113,6 +116,7 @@ public class CheckInServiceImpl implements CheckInService {
         record.setCheckInDate(checkInDate);
         record.setStatus(CheckInStatus.CHECKED_IN);
         record.setDailyPriceSnapshot(roomType.getDailyPrice());
+        record.setHolidayPriceSnapshot(roomType.getHolidayPrice());
         record.setActiveBedId(bed.getId());
         record.setActiveGuestId(guest.getId());
         checkInRecordMapper.insert(record);
@@ -159,22 +163,24 @@ public class CheckInServiceImpl implements CheckInService {
         BizValidator.requireTrue(record.getStatus() == CheckInStatus.CHECKED_IN, "该记录已退房，请勿重复操作");
 
         LocalDate checkOutDate = dto.getCheckOutDate() != null ? dto.getCheckOutDate() : LocalDate.now();
-        BizValidator.requireTrue(!checkOutDate.isBefore(record.getCheckInDate()), "退房日期不能早于入住日期");
+        CheckOutPreviewVO settle = settle(record, checkOutDate);
 
         // 2. 锁定房间行：串行化同房间并发退房（避免“是否还有在住”误判）
         Room room = roomMapper.selectByIdForUpdate(record.getRoomId());
         BizValidator.notNull(room, "房间不存在");
 
-        // 3. 结算：居住天数 = 退房日期 - 入住日期，住一晚算一天、不足一天按一天（最少 1 天）
-        long days = Math.max(ChronoUnit.DAYS.between(record.getCheckInDate(), checkOutDate), 1);
-        BigDecimal totalAmount = BigDecimal.valueOf(days).multiply(record.getDailyPriceSnapshot());
+        // 3. 结算：按夜累计——节假日夜用节假日价、其余夜用平日价，单价均取入住时快照
+        int days = settle.getDays();
+        int holidayNights = settle.getHolidayNights();
+        BigDecimal totalAmount = settle.getTotalAmount();
 
         // 4. 更新入住记录为已退房，清空 active 字段（释放唯一索引占用）
         CheckInRecord recordUpdate = new CheckInRecord();
         recordUpdate.setId(record.getId());
         recordUpdate.setStatus(CheckInStatus.CHECKED_OUT);
         recordUpdate.setCheckOutDate(checkOutDate);
-        recordUpdate.setDays((int) days);
+        recordUpdate.setDays(days);
+        recordUpdate.setHolidayNights(holidayNights);
         recordUpdate.setTotalAmount(totalAmount);
         recordUpdate.setActiveBedId(null);
         recordUpdate.setActiveGuestId(null);
@@ -204,13 +210,49 @@ public class CheckInServiceImpl implements CheckInService {
         bill.setGuestId(record.getGuestId());
         bill.setRoomNo(room.getRoomNo());
         bill.setBedNo(bed.getBedNo());
-        bill.setDays((int) days);
+        bill.setDays(days);
         bill.setDailyPrice(record.getDailyPriceSnapshot());
+        bill.setHolidayPrice(record.getHolidayPriceSnapshot());
+        bill.setHolidayNights(holidayNights);
         bill.setTotalAmount(totalAmount);
         bill.setPayStatus(PayStatus.UNPAID);
         billMapper.insert(bill);
 
         return billMapper.selectBillDetail(bill.getId());
+    }
+
+    @Override
+    public CheckOutPreviewVO previewCheckOut(Long recordId, LocalDate checkOutDate) {
+        CheckInRecord record = checkInRecordMapper.selectById(recordId);
+        BizValidator.notNull(record, "入住记录不存在");
+        BizValidator.requireTrue(record.getStatus() == CheckInStatus.CHECKED_IN, "该记录已退房，请勿重复操作");
+        return settle(record, checkOutDate == null ? LocalDate.now() : checkOutDate);
+    }
+
+    /**
+     * 结算试算：夜数 = max(退房日 - 入住日, 1)，按节假日日历把夜拆成平日夜与节假日夜，
+     * 单价取入住时快照，因此调价不影响在住订单。
+     */
+    private CheckOutPreviewVO settle(CheckInRecord record, LocalDate checkOutDate) {
+        BizValidator.requireTrue(!checkOutDate.isBefore(record.getCheckInDate()), "退房日期不能早于入住日期");
+        int days = (int) Math.max(ChronoUnit.DAYS.between(record.getCheckInDate(), checkOutDate), 1);
+        int holidayNights = holidayCalendarService.countNights(record.getCheckInDate(),
+                record.getCheckInDate().plusDays(days));
+        int normalNights = days - holidayNights;
+        BigDecimal normalPrice = record.getDailyPriceSnapshot();
+        BigDecimal holidayPrice = record.getHolidayPriceSnapshot() != null
+                ? record.getHolidayPriceSnapshot() : normalPrice;
+        BigDecimal totalAmount = normalPrice.multiply(BigDecimal.valueOf(normalNights))
+                .add(holidayPrice.multiply(BigDecimal.valueOf(holidayNights)));
+
+        CheckOutPreviewVO vo = new CheckOutPreviewVO();
+        vo.setDays(days);
+        vo.setHolidayNights(holidayNights);
+        vo.setNormalNights(normalNights);
+        vo.setNormalPrice(normalPrice);
+        vo.setHolidayPrice(holidayPrice);
+        vo.setTotalAmount(totalAmount);
+        return vo;
     }
 
     /** 组装入住记录 VO */

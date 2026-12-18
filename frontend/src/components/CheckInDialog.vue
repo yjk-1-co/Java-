@@ -41,8 +41,12 @@
             :title="`共 ${bedOptions.length} 张可用床位（同性别房间优先，空房间不限性别）`" />
         </div>
       </el-form-item>
-      <el-form-item v-if="selectedBed" label="预计金额">
-        <span class="amount">{{ formatMoney(selectedBed.dailyPrice) }} / 天</span>
+      <el-form-item v-if="selectedBed" label="房价">
+        <span class="amount">平日 {{ formatMoney(selectedBed.dailyPrice) }} / 天</span>
+        <span v-if="selectedBed.holidayPrice" class="holiday">
+          节假日 {{ formatMoney(selectedBed.holidayPrice) }} / 天
+        </span>
+        <div class="hint">节假日按日期自动套用，退房时按实际入住夜数结算</div>
       </el-form-item>
     </el-form>
     <template #footer>
@@ -171,5 +175,17 @@ function resetForm() {
   font-size: 16px;
   font-weight: 600;
   color: #f56c6c;
+}
+.holiday {
+  margin-left: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #e6a23c;
+}
+.hint {
+  width: 100%;
+  margin-top: 4px;
+  font-size: 12px;
+  color: #909399;
 }
 </style>

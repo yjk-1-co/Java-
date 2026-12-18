@@ -17,6 +17,12 @@
         <el-input-number v-model="form.dailyPrice" :min="0.01" :precision="2" :step="10" />
         <span class="unit">元/天</span>
       </el-form-item>
+      <el-form-item label="节假日价">
+        <el-checkbox v-model="holidayEnabled" @change="onHolidayToggle">启用</el-checkbox>
+        <el-input-number v-if="holidayEnabled" v-model="form.holidayPrice" :min="0.01" :precision="2" :step="10" />
+        <span v-if="holidayEnabled" class="unit">元/天</span>
+        <span v-else class="unit">未启用时节假日按平日价计</span>
+      </el-form-item>
       <el-form-item label="状态" prop="status">
         <el-switch v-model="form.status" :active-value="1" :inactive-value="0" active-text="启用" inactive-text="停用" />
       </el-form-item>
@@ -39,6 +45,7 @@ const props = defineProps<{ visible: boolean; row?: RoomType | null }>()
 const emit = defineEmits<{ (e: 'update:visible', v: boolean): void; (e: 'saved', data: RoomTypeDTO): void }>()
 
 const visible = ref(props.visible)
+const holidayEnabled = ref(false)
 watch(
   () => props.visible,
   (v) => {
@@ -50,8 +57,10 @@ watch(
         typeName: props.row?.typeName || '',
         bedCount: props.row?.bedCount ?? 2,
         dailyPrice: props.row?.dailyPrice ?? 100,
+        holidayPrice: props.row?.holidayPrice ?? null,
         status: props.row?.status ?? 1
       })
+      holidayEnabled.value = props.row?.holidayPrice != null
     }
   }
 )
@@ -66,8 +75,16 @@ const form = reactive<RoomTypeDTO>({
   typeName: '',
   bedCount: 2,
   dailyPrice: 100,
+  holidayPrice: null,
   status: 1
 })
+
+/** 启用节假日价时默认沿用平日价，避免空值提交 */
+function onHolidayToggle(enabled: boolean | string | number) {
+  if (enabled && !form.holidayPrice) {
+    form.holidayPrice = form.dailyPrice
+  }
+}
 
 const rules: FormRules = {
   orientation: [{ required: true, message: '请选择朝向', trigger: 'change' }],
@@ -80,7 +97,7 @@ async function submit() {
   await formRef.value?.validate()
   submitting.value = true
   try {
-    emit('saved', { ...form })
+    emit('saved', { ...form, holidayPrice: holidayEnabled.value ? form.holidayPrice ?? null : null })
   } finally {
     submitting.value = false
   }

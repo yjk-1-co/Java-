@@ -67,7 +67,7 @@ public interface BedMapper extends BaseMapper<Bed> {
     @Select({
             "<script>",
             "SELECT b.id AS bedId, b.bed_no AS bedNo, b.room_id AS roomId, r.room_no AS roomNo, r.floor, ",
-            "r.orientation, rt.type_name AS typeName, rt.daily_price AS dailyPrice, r.current_gender AS currentGender, b.status AS bedStatus ",
+            "r.orientation, rt.type_name AS typeName, rt.daily_price AS dailyPrice, rt.holiday_price AS holidayPrice, r.current_gender AS currentGender, b.status AS bedStatus ",
             "FROM bed b",
             "JOIN room r ON b.room_id = r.id",
             "JOIN room_type rt ON r.room_type_id = rt.id",

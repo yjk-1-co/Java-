@@ -1,7 +1,7 @@
 import request from './request'
 import type { PageResult } from '@/types/common'
 import type { AvailableBed } from '@/types/room'
-import type { CheckInDTO, CheckInQuery, CheckInRecordVO } from '@/types/checkIn'
+import type { CheckInDTO, CheckInQuery, CheckInRecordVO, CheckOutPreview } from '@/types/checkIn'
 import type { BillVO } from '@/types/checkIn'
 import type { Gender, Orientation } from '@/types/common'
 
@@ -23,4 +23,9 @@ export function listAvailableBeds(params: { gender: Gender; orientation?: Orient
 /** 办理退房，返回生成的账单 */
 export function checkOut(id: number, data: { checkOutDate: string }) {
   return request.post<any, BillVO>(`/check-ins/${id}/check-out`, data)
+}
+
+/** 退房结算预览（按夜拆分平日/节假日） */
+export function previewCheckOut(id: number, checkOutDate: string) {
+  return request.get<any, CheckOutPreview>(`/check-ins/${id}/checkout-preview`, { params: { checkOutDate } })
 }

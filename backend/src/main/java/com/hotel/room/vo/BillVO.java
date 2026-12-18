@@ -23,6 +23,8 @@ public class BillVO {
     private Integer bedNo;
     private Integer days;
     private BigDecimal dailyPrice;
+    private BigDecimal holidayPrice;
+    private Integer holidayNights;
     private BigDecimal totalAmount;
     private PayStatus payStatus;
     private LocalDateTime payTime;

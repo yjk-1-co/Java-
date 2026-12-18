@@ -32,6 +32,12 @@
       <el-table-column prop="dailyPrice" label="每日住宿费" width="130">
         <template #default="{ row }">{{ formatMoney(row.dailyPrice) }}</template>
       </el-table-column>
+      <el-table-column label="节假日价" width="130">
+        <template #default="{ row }">
+          <span v-if="row.holidayPrice">{{ formatMoney(row.holidayPrice) }}</span>
+          <span v-else class="muted">同平日</span>
+        </template>
+      </el-table-column>
       <el-table-column label="状态" width="90">
         <template #default="{ row }">
           <el-tag :type="row.status === 1 ? 'success' : 'info'">{{ row.status === 1 ? '启用' : '停用' }}</el-tag>
@@ -124,5 +130,8 @@ onMounted(load)
 .pager {
   margin-top: 16px;
   justify-content: flex-end;
+}
+.muted {
+  color: #909399;
 }
 </style>

@@ -65,18 +65,37 @@ WHERE b.room_id = 1
 ORDER BY b.bed_no;
 
 -- ------------------------------------------------------------
--- 5. 退房结算查询：居住天数 = GREATEST(DATEDIFF(退房, 入住), 1)，总金额 = 天数 × 单价快照
+-- 5. 退房结算查询：按夜计价，节假日夜按节假日价、其余夜按平日价
+--    夜数 = GREATEST(DATEDIFF(退房, 入住), 1)
 -- ------------------------------------------------------------
-SELECT c.id, g.name AS guest_name, r.room_no, b.bed_no,
-       c.check_in_date, CURDATE() AS check_out_date,
-       GREATEST(DATEDIFF(CURDATE(), c.check_in_date), 1) AS days,
-       c.daily_price_snapshot,
-       GREATEST(DATEDIFF(CURDATE(), c.check_in_date), 1) * c.daily_price_snapshot AS total_amount
-FROM check_in_record c
-JOIN guest g ON g.id = c.guest_id
-JOIN room r  ON r.id = c.room_id
-JOIN bed b   ON b.id = c.bed_id
-WHERE c.id = 1 AND c.status = 'CHECKED_IN';
+WITH stay AS (
+  SELECT c.id, c.room_id, c.bed_id, c.guest_id, c.check_in_date,
+         c.daily_price_snapshot,
+         IFNULL(c.holiday_price_snapshot, c.daily_price_snapshot) AS holiday_price,
+         GREATEST(DATEDIFF(CURDATE(), c.check_in_date), 1) AS days
+  FROM check_in_record c
+  WHERE c.id = 1 AND c.status = 'CHECKED_IN'
+), settled AS (
+  SELECT s.*,
+         (SELECT COUNT(*) FROM holiday_calendar h
+           WHERE h.status = 1
+             AND h.holiday_date >= s.check_in_date
+             AND h.holiday_date <  DATE_ADD(s.check_in_date, INTERVAL s.days DAY)) AS holiday_nights
+  FROM stay s
+)
+SELECT st.id, g.name AS guest_name, r.room_no, b.bed_no,
+       st.check_in_date, CURDATE() AS check_out_date,
+       st.days,
+       st.holiday_nights,
+       st.days - st.holiday_nights AS normal_nights,
+       st.daily_price_snapshot,
+       st.holiday_price,
+       (st.days - st.holiday_nights) * st.daily_price_snapshot
+         + st.holiday_nights * st.holiday_price AS total_amount
+FROM settled st
+JOIN guest g ON g.id = st.guest_id
+JOIN room r  ON r.id = st.room_id
+JOIN bed b   ON b.id = st.bed_id;
 
 -- ------------------------------------------------------------
 -- 6. 统计今日入住人数、今日退房人数、今日收入（今日生成账单金额）

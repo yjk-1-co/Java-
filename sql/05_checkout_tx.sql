@@ -13,16 +13,27 @@ SELECT * FROM check_in_record WHERE id = :recordId FOR UPDATE;
 -- 3. 锁定房间行（串行化同房间并发退房，避免房间状态误判）
 SELECT * FROM room WHERE id = :roomId FOR UPDATE;
 
--- 4. 计算居住天数：住一晚算一天，不足一天按一天计算（最少 1 天）
---    总金额 = 天数 × daily_price_snapshot
-SET @days  := GREATEST(DATEDIFF(:checkOutDate, :checkInDate), 1);
-SET @total := @days * :dailyPriceSnapshot;
+-- 4. 计算夜数与金额：住一晚算一天，不足一天按一天（最少 1 天）
+--    节假日夜按节假日价、其余夜按平日价，两个单价均取入住时快照
+SET @days     := GREATEST(DATEDIFF(:checkOutDate, :checkInDate), 1);
+SET @nightEnd := DATE_ADD(:checkInDate, INTERVAL @days DAY);
+
+SELECT COUNT(*) INTO @holidayNights
+  FROM holiday_calendar
+ WHERE status = 1
+   AND holiday_date >= :checkInDate
+   AND holiday_date <  @nightEnd;
+
+SET @normalNights := @days - @holidayNights;
+SET @holidayPrice := IFNULL(:holidayPriceSnapshot, :dailyPriceSnapshot);
+SET @total        := @normalNights * :dailyPriceSnapshot + @holidayNights * @holidayPrice;
 
 -- 5. 更新入住记录：标记已退房、记录退房日期/天数/金额，释放 active 字段
 UPDATE check_in_record
 SET status = 'CHECKED_OUT',
     check_out_date = :checkOutDate,
     days = @days,
+    holiday_nights = @holidayNights,
     total_amount = @total,
     active_bed_id = NULL,
     active_guest_id = NULL
@@ -46,9 +57,9 @@ END IF;
 
 -- 9. 生成账单（未支付）
 INSERT INTO bill
-(bill_no, check_in_record_id, guest_id, room_no, bed_no, days, daily_price, total_amount, pay_status)
+(bill_no, check_in_record_id, guest_id, room_no, bed_no, days, daily_price, holiday_price, holiday_nights, total_amount, pay_status)
 VALUES
-(:billNo, :recordId, :guestId, :roomNo, :bedNo, @days, :dailyPriceSnapshot, @total, 'UNPAID');
+(:billNo, :recordId, :guestId, :roomNo, :bedNo, @days, :dailyPriceSnapshot, :holidayPriceSnapshot, @holidayNights, @total, 'UNPAID');
 
 -- 10. 提交事务（任一步骤异常则 ROLLBACK）
 COMMIT;

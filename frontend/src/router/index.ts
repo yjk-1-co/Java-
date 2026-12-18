@@ -42,6 +42,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '床位管理', icon: 'Sort' }
       },
       {
+        path: 'holiday',
+        name: 'Holiday',
+        component: () => import('@/views/holiday/index.vue'),
+        meta: { title: '节假日日历', icon: 'Calendar' }
+      },
+      {
         path: 'guest',
         name: 'Guest',
         component: () => import('@/views/guest/index.vue'),

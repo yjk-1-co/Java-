@@ -23,7 +23,8 @@ public interface BillMapper extends BaseMapper<Bill> {
             "<script>",
             "SELECT b.id, b.bill_no AS billNo, b.check_in_record_id AS checkInRecordId, b.guest_id AS guestId, ",
             "g.name AS guestName, g.id_card AS idCard, b.room_no AS roomNo, b.bed_no AS bedNo, ",
-            "b.days, b.daily_price AS dailyPrice, b.total_amount AS totalAmount, ",
+            "b.days, b.daily_price AS dailyPrice, b.holiday_price AS holidayPrice, b.holiday_nights AS holidayNights, ",
+            "b.total_amount AS totalAmount, ",
             "b.pay_status AS payStatus, b.pay_time AS payTime, b.create_time AS createTime, ",
             "c.check_in_date AS checkInDate, c.check_out_date AS checkOutDate ",
             "FROM bill b ",
@@ -50,7 +51,8 @@ public interface BillMapper extends BaseMapper<Bill> {
      */
     @Select("SELECT b.id, b.bill_no AS billNo, b.check_in_record_id AS checkInRecordId, b.guest_id AS guestId, " +
             "g.name AS guestName, g.id_card AS idCard, b.room_no AS roomNo, b.bed_no AS bedNo, " +
-            "b.days, b.daily_price AS dailyPrice, b.total_amount AS totalAmount, " +
+            "b.days, b.daily_price AS dailyPrice, b.holiday_price AS holidayPrice, b.holiday_nights AS holidayNights, " +
+            "b.total_amount AS totalAmount, " +
             "b.pay_status AS payStatus, b.pay_time AS payTime, b.create_time AS createTime, " +
             "c.check_in_date AS checkInDate, c.check_out_date AS checkOutDate " +
             "FROM bill b " +

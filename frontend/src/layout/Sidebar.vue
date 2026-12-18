@@ -34,6 +34,7 @@ const menus = [
   { path: '/room-type', title: '房型管理', icon: 'CollectionTag' },
   { path: '/room', title: '房间管理', icon: 'OfficeBuilding' },
   { path: '/bed', title: '床位管理', icon: 'Sort' },
+  { path: '/holiday', title: '节假日日历', icon: 'Calendar' },
   { path: '/guest', title: '旅客管理', icon: 'User' },
   { path: '/check-in', title: '入住管理', icon: 'CirclePlus' },
   { path: '/check-out', title: '退房管理', icon: 'CircleCheck' },
